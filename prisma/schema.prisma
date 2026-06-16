@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum InvoiceState {
+  UPLOADED
+  EXTRACTING
+  EXTRACTED
+  SHEET_SYNCED
+  DUNNING_TRIGGERED
+  FAILED
+}
+
+model Invoice {
+  id              String       @id @default(uuid())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  // The state of the invoice in the pipeline
+  state           InvoiceState @default(UPLOADED)
+
+  // File metadata
+  fileName        String
+  fileUrl         String       // URL in Supabase Storage
+
+  // Extracted data (populated after EXTRACTED state)
+  invoiceNo       String?
+  customerName    String?
+  customerPhone   String?
+  totalAmount     Float?
+  taxAmount       Float?
+  dueDate         DateTime?
+  riskLevel       String?      // e.g., "LOW", "MEDIUM", "HIGH"
+
+  // Google Sheets sync tracking
+  sheetRowId      Int?         // Used to prevent duplicate insertions
+  
+  // Dunning tracking
+  dunningSentAt   DateTime?
+  errorDetails    String?      // If state == FAILED
+}
